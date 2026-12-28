@@ -13,6 +13,7 @@ import taxopy
 import sys
 import pathlib
 import subprocess
+import tempfile
 import logging
 import pandas as pd
 import multiprocessing as mp
@@ -1179,10 +1180,13 @@ def run_assignment(cfg, gff_df, pca_coordinates, TAX_DB):
     tmp_prot_path = cfg.output_path + "tmp/tmp.subset.protein.fasta"
 
 
+    # /dev/shm exists only on Linux; elsewhere, use the system's temporary directory
+    diamond_tmpdir = '/dev/shm' if pathlib.Path('/dev/shm').is_dir() else tempfile.gettempdir()
+
     diamond_cmd = [cfg.diamond, 'blastp', '-p', str(cfg.threads), '-f', '6',
                    'qseqid', 'sseqid', 'pident', 'length', 'mismatch', 'gapopen', 'qstart',
                    'qend', 'sstart', 'send', 'evalue', 'bitscore', 'staxids', 'sscinames',
-                  '-b', '2.0', '--tmpdir', '/dev/shm', '-c', '1',
+                  '-b', '2.0', '--tmpdir', diamond_tmpdir, '-c', '1',
                   '--top', '10', '-q', tmp_prot_path, '-d', cfg.database_path]
     if cfg.diamond_sensitivity != 'default':
         diamond_cmd.append(f'--{cfg.diamond_sensitivity}')
